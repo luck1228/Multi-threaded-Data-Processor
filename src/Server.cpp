@@ -1,4 +1,6 @@
 #include "Server.hpp"
+#include <Packet.hpp>
+
 #include <sys/socket.h>
 #include <unistd.h>
 #include <cstring>
@@ -90,23 +92,35 @@ void Server::setup_socket()
 
 void Server::handle_client(int client_socket)
 {
+    PacketHeader header;
     char buffer[1024] = {0};
 
     std::cout << "Client connected: " << client_socket << std::endl;
     while (running_) {
-        ssize_t bytes_recived = recv(client_socket, buffer, sizeof(buffer), 0);
+        ssize_t bytes_recived = recv(client_socket, &header, sizeof(PacketHeader), 0);
         
         if (bytes_recived <= 0) {
             std::cout << "Client " << client_socket << " disconnected or error occurred." << std::endl;
             break;
         }
 
-        std::cout << "Received from client " << client_socket << ": " << buffer << std::endl;
+        uint32_t data_len = ntohl(header.length);
+
+        if(header.signature != htons(0xAAAA)){
+            std::cerr << "Unknown packet signature from client " << client_socket << ": " << std::hex << header.signature << std::dec << std::endl;
+            break;
+        }
+
+        std::cout << "recived packet type: " << (int)header.type << " with size: " << data_len << std::endl;
         
-        send(client_socket, buffer, bytes_recived, 0); // Echo back the message
-        
-        memset(buffer, 0, sizeof(buffer)); // Clear buffer for next message 
+        if(data_len > 0){
+            std::vector<char> payload(data_len);
+            recv(client_socket, payload.data(), data_len, 0);
+
+            if(header.type == 1){
+                std::cout << "Message: " << std::string(payload.begin(), payload.end()) << std::endl;
+            }
+        }
     }
-    
     close(client_socket);
 }
