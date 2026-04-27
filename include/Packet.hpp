@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-struct PacketHeader{
+struct __attribute__((packed)) PacketHeader{
     uint32_t signature;
     uint8_t type;
     uint32_t length;
