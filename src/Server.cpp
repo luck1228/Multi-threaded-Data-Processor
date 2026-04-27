@@ -93,7 +93,6 @@ void Server::setup_socket()
 void Server::handle_client(int client_socket)
 {
     PacketHeader header;
-    char buffer[1024] = {0};
 
     std::cout << "Client connected: " << client_socket << std::endl;
     while (running_) {
