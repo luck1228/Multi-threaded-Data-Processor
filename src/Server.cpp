@@ -94,15 +94,19 @@ void Server::handle_client(int client_socket)
 
     std::cout << "Client connected: " << client_socket << std::endl;
     while (running_) {
-        ssize_t bytes_read = read(client_socket, buffer, sizeof(buffer));
+        ssize_t bytes_recived = recv(client_socket, buffer, sizeof(buffer), 0);
         
-        if (bytes_read > 0)
-        {
-            std::cout << "Received from client " << client_socket << ": " << buffer << std::endl;
-            const char *response = "Hello from server!";
-            send(client_socket, response, strlen(response), 0);
+        if (bytes_recived <= 0) {
+            std::cout << "Client " << client_socket << " disconnected or error occurred." << std::endl;
+            break;
         }
+
+        std::cout << "Received from client " << client_socket << ": " << buffer << std::endl;
+        
+        send(client_socket, buffer, bytes_recived, 0); // Echo back the message
+        
+        memset(buffer, 0, sizeof(buffer)); // Clear buffer for next message 
     }
+    
     close(client_socket);
-    std::cout << "Client disconnected: " << client_socket << std::endl;
 }
