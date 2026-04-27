@@ -21,16 +21,19 @@ Server::~Server()
 void Server::start()
 {
     running_ = true;
+    sockaddr_in client_address;
+    socklen_t client_address_len = sizeof(client_address);
     std::cout << "Server started on port " << port_ << std::endl;
 
     while (running_) {
-        int client_socket = accept(server_fd_, nullptr, nullptr);
-        if (client_socket >= 0) {
+        int client_socket = accept(server_fd_, (struct sockaddr *)&client_address, &client_address_len);
+        if (client_socket < 0) {
             if (running_) {
                 std::cerr << "Accept failed: " << strerror(errno) << std::endl;
             }
             continue;
         }
+        std::cout << "New client connected: " << client_socket << std::endl;    
 
         client_threads_.emplace_back(&Server::handle_client, this, client_socket);
     }
@@ -87,13 +90,18 @@ void Server::setup_socket()
 
 void Server::handle_client(int client_socket)
 {
-    std::cout << "Client connected: " << client_socket << std::endl;
     char buffer[1024] = {0};
-    ssize_t bytes_read = read(client_socket, buffer, sizeof(buffer));
-    if (bytes_read > 0) {
-        std::cout << "Received from client " << client_socket << ": " << buffer << std::endl;
-        const char *response = "Hello from server!";
-        send(client_socket, response, strlen(response), 0);
+
+    std::cout << "Client connected: " << client_socket << std::endl;
+    while (running_) {
+        ssize_t bytes_read = read(client_socket, buffer, sizeof(buffer));
+        
+        if (bytes_read > 0)
+        {
+            std::cout << "Received from client " << client_socket << ": " << buffer << std::endl;
+            const char *response = "Hello from server!";
+            send(client_socket, response, strlen(response), 0);
+        }
     }
     close(client_socket);
     std::cout << "Client disconnected: " << client_socket << std::endl;
